@@ -340,10 +340,93 @@ const armBooks = new THREE.Group();
 [0x3d5a8a, 0xc0583a].forEach((c, i) => { const b = makeBook(c, 0.42, 0.09, 0.3); b.position.y = 0.045 + i * 0.09; b.rotation.y = i * 0.3; armBooks.add(b); });
 addItem(armBooks, 26, setB, [0.75, 1.03, 0.25], [0, 0.2, 0], 1, 'B');
 // Scene C: grabbing books in the stacks
-const stack = group(torso, [0, 0.88, 0.78]);
+const stack = group(torso, [0, 0.66, 0.86]);
+// ---- hand-drawn spine + cover art (canvas), one per caption ----
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const FONT = (px, wt = 900) => `${wt} ${px}px Inter, "DejaVu Sans", Arial, sans-serif`;
+function outlinedText(g, txt, x, y, px, fill, stroke = '#111', lw = 10) {
+  g.font = FONT(px); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = stroke; g.strokeText(txt, x, y);
+  g.fillStyle = fill; g.fillText(txt, x, y);
+}
+function burst(g, cx, cy, r1, r2, n, color) {
+  g.beginPath();
+  for (let i = 0; i < n * 2; i++) {
+    const a = i * Math.PI / n - Math.PI / 2, r = i % 2 ? r2 : r1;
+    g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  g.closePath(); g.fillStyle = color; g.fill(); g.lineWidth = 6; g.strokeStyle = '#111'; g.stroke();
+}
+function halftone(g, w, h, color, step = 22) {
+  g.fillStyle = color;
+  for (let y = 0; y < h; y += step) for (let x = (y / step) % 2 ? step / 2 : 0; x < w; x += step) {
+    g.beginPath(); g.arc(x, y, step * 0.22, 0, Math.PI * 2); g.fill();
+  }
+}
+const BOOK_ART = [
+  { // NEW
+    spine: (g, w, h) => { g.fillStyle = '#FFD23F'; g.fillRect(0, 0, w, h); outlinedText(g, 'NEW ARRIVAL', w * 0.44, h / 2, 104, '#111', '#FFD23F', 0);
+      burst(g, w * 0.9, h / 2, 88, 62, 12, '#E63946'); outlinedText(g, 'NEW', w * 0.9, h / 2 + 2, 44, '#fff', '#111', 6); },
+    cover: (g, w, h) => { g.fillStyle = '#FFD23F'; g.fillRect(0, 0, w, h); halftone(g, w, h, 'rgba(255,140,0,0.35)', 30);
+      burst(g, w / 2, h / 2, 220, 150, 14, '#E63946'); outlinedText(g, 'NEW!', w / 2, h / 2 + 6, 150, '#fff', '#111', 14); },
+  },
+  { // TRENDING
+    spine: (g, w, h) => { g.fillStyle = '#FF3D7F'; g.fillRect(0, 0, w, h); outlinedText(g, 'TRENDING', w * 0.42, h / 2, 112, '#fff', '#7a0030', 10);
+      g.fillStyle = '#FFD23F'; g.beginPath(); g.moveTo(w * 0.86, h * 0.86); g.lineTo(w * 0.86, h * 0.45); g.lineTo(w * 0.8, h * 0.45); g.lineTo(w * 0.9, h * 0.12);
+      g.lineTo(w * 1.0, h * 0.45); g.lineTo(w * 0.94, h * 0.45); g.lineTo(w * 0.94, h * 0.86); g.closePath(); g.fill(); },
+    cover: (g, w, h) => { g.fillStyle = '#FF3D7F'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#FFD23F'; g.lineWidth = 26; g.lineJoin = 'round'; g.beginPath();
+      [[0.12, 0.8], [0.35, 0.58], [0.52, 0.68], [0.82, 0.25]].forEach(([x, y], i) => i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)); g.stroke();
+      g.fillStyle = '#FFD23F'; g.beginPath(); g.moveTo(0.9 * w, 0.14 * h); g.lineTo(0.7 * w, 0.2 * h); g.lineTo(0.86 * w, 0.38 * h); g.fill();
+      outlinedText(g, '#1 PICK', w / 2, h * 0.9, 70, '#fff', '#7a0030', 10); },
+  },
+  { // GRAPHIC NOVEL
+    spine: (g, w, h) => { g.fillStyle = '#2D7DD2'; g.fillRect(0, 0, w, h); halftone(g, w, h, 'rgba(255,255,255,0.18)', 18);
+      outlinedText(g, 'GRAPHIC NOVEL', w / 2, h / 2, 100, '#FFD23F', '#111', 12); },
+    cover: (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.lineWidth = 10; g.strokeStyle = '#111';
+      const P = [[0.04, 0.05, 0.56, 0.45, '#2D7DD2'], [0.64, 0.05, 0.32, 0.45, '#FFD23F'], [0.04, 0.54, 0.38, 0.41, '#E63946'], [0.46, 0.54, 0.5, 0.41, '#7FC8A9']];
+      P.forEach(([x, y, pw, ph, c]) => { g.fillStyle = c; g.fillRect(x * w, y * h, pw * w, ph * h); g.strokeRect(x * w, y * h, pw * w, ph * h); });
+      halftone(g, w * 0.6, h * 0.5, 'rgba(0,0,0,0.12)', 20);
+      burst(g, w * 0.32, h * 0.27, 120, 80, 10, '#FFD23F'); outlinedText(g, 'WHAM!', w * 0.32, h * 0.28, 64, '#E63946', '#111', 8);
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(w * 0.71, h * 0.74, 110, 60, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      outlinedText(g, '!!', w * 0.71, h * 0.75, 70, '#111', '#fff', 0); },
+  },
+  { // MANGA
+    spine: (g, w, h) => { g.fillStyle = '#fafafa'; g.fillRect(0, 0, w, h); g.fillStyle = '#E63946'; g.fillRect(0, 0, w * 0.2, h);
+      outlinedText(g, 'VOL.1', w * 0.1, h / 2, 56, '#fff', '#E63946', 0); outlinedText(g, 'MANGA', w * 0.55, h / 2, 120, '#111', '#fafafa', 0);
+      g.fillStyle = '#E63946'; g.beginPath(); g.arc(w * 0.92, h / 2, 34, 0, Math.PI * 2); g.fill(); },
+    cover: (g, w, h) => { g.fillStyle = '#fafafa'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 3;
+      for (let i = 0; i < 70; i++) { const a = i / 70 * Math.PI * 2; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 170, h / 2 + Math.sin(a) * 170); g.lineTo(w / 2 + Math.cos(a) * 600, h / 2 + Math.sin(a) * 600); g.stroke(); }
+      // simple original character: round face, big eyes, spiky hair
+      g.fillStyle = '#ffe2c6'; g.strokeStyle = '#111'; g.lineWidth = 6; g.beginPath(); g.ellipse(w / 2, h * 0.55, 120, 130, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#222'; g.beginPath(); g.moveTo(w / 2 - 140, h * 0.5);
+      for (let i = 0; i <= 8; i++) g.lineTo(w / 2 - 140 + i * 35, h * (i % 2 ? 0.2 : 0.33)); g.lineTo(w / 2 + 140, h * 0.5); g.closePath(); g.fill();
+      for (const sx of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(w / 2 + 48 * sx, h * 0.58, 30, 40, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = '#2D7DD2'; g.beginPath(); g.ellipse(w / 2 + 48 * sx, h * 0.6, 20, 28, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2 + 42 * sx, h * 0.56, 8, 0, Math.PI * 2); g.fill(); }
+      g.beginPath(); g.arc(w / 2, h * 0.68, 26, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+      g.fillStyle = '#E63946'; g.fillRect(w * 0.06, h * 0.06, 90, 90); outlinedText(g, 'VOL.1', w * 0.06 + 45, h * 0.06 + 45, 28, '#fff', '#E63946', 0); },
+  },
+];
+function makeArtBook(art, w = 0.9, h = 0.165, d = 0.56) {
+  const spine = canvasTex(1100, 200, art.spine), cover = canvasTex(720, 500, art.cover);
+  const pages = M(0xf3ead6, 0.9);
+  const mats = [pages, M(0x333333, 0.6), new THREE.MeshStandardMaterial({ map: cover, roughness: 0.55 }),
+    M(0x333333, 0.6), new THREE.MeshStandardMaterial({ map: spine, roughness: 0.5 }), pages];
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+  m.castShadow = true; m.receiveShadow = true; g.add(m);
+  return g;
+}
 for (let i = 0; i < 4; i++) {
-  const b = makeBook(bookColors[(i + 2) % bookColors.length], 0.62 - (i % 2) * 0.05, 0.12, 0.42);
-  addItem(b, 28 + i * 2, stack, [((i * 37) % 7 - 3) * 0.015, 0.06 + i * 0.12, 0], [0, ((i * 53) % 9 - 4) * 0.07, 0], 1, 'C');
+  const b = makeArtBook(BOOK_ART[i]);
+  addItem(b, 28 + i * 2, stack, [((i * 37) % 7 - 3) * 0.012, 0.083 + i * 0.165, 0], [0, ((i * 53) % 9 - 4) * 0.035, 0], 1, 'C');
 }
 
 // ---------- per-scene configuration ----------
@@ -351,7 +434,7 @@ const SETS = { A: setA, B: setB, C: setC };
 const CAMS = {
   A: { pos: [0, 2.7, 10.8], look: [0, 2.05, 0.5], push: 0.8 },
   B: { pos: [0.45, 2.6, 11.0], look: [0, 2.1, 0], push: 0.8 },
-  C: { pos: [0, 2.5, 10.4], look: [0, 1.8, 0], push: 0.7 },
+  C: { pos: [0, 2.4, 10.4], look: [0, 1.75, 0], push: 1.4 },
 };
 const DROP = 2; // beats a paw drop lasts (in + out)
 
@@ -396,7 +479,7 @@ window.renderAt = function (t) {
   } else {
     bear.position.set(0, 0.46, 0);
     legX = 0;
-    armX = { '-1': -1.22, '1': -1.22 }; armZ = { '-1': 0.36, '1': -0.36 };
+    armX = { '-1': -1.0, '1': -1.0 }; armZ = { '-1': 0.42, '1': -0.42 };
     bear.rotation.y = 0.12 * Math.sin(t * 1.3);
   }
   for (const s of [-1, 1]) {
