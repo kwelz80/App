@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const W = 1080, H = 1920, BPM = 128, B = 60 / BPM;
+const LAYOUT = new URLSearchParams(location.search).get('layout') || 'v'; // 'v' 9:16, 'h' 16:9
+const W = LAYOUT === 'h' ? 1920 : 1080, H = LAYOUT === 'h' ? 1080 : 1920, BPM = 128, B = 60 / BPM;
 const SCENE_A = [0, 16], SCENE_B = [16, 28], SCENE_C = [28, 36]; // in beats
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -430,7 +431,7 @@ for (let i = 0; i < 4; i++) {
 }
 
 // ---------- per-scene configuration ----------
-const SETS = { A: setA, B: setB, C: setC };
+const SETS = { A: setA, B: setB, C: setC, E: setC };
 const CAMS = {
   A: { pos: [0, 2.7, 10.8], look: [0, 2.05, 0.5], push: 0.8 },
   B: { pos: [0.45, 2.6, 11.0], look: [0, 2.1, 0], push: 0.8 },
@@ -438,7 +439,14 @@ const CAMS = {
 };
 const DROP = 2; // beats a paw drop lasts (in + out)
 
-function sceneAt(beat) { return beat < SCENE_B[0] ? 'A' : beat < SCENE_C[0] ? 'B' : 'C'; }
+function sceneAt(beat) { return beat < SCENE_B[0] ? 'A' : beat < SCENE_C[0] ? 'B' : beat < 40 ? 'C' : 'E'; }
+// widescreen cameras: panned right so the Bruin sits left and captions get the right third
+const CAMS_H = {
+  A: { pos: [1.25, 2.4, 7.4], look: [1.25, 1.82, 0.6], push: 0.6 },
+  B: { pos: [1.35, 2.35, 7.7], look: [1.35, 2.08, 0], push: 0.6 },
+  C: { pos: [1.05, 2.15, 6.6], look: [1.05, 1.72, 0], push: 0.9 },
+  E: { pos: [1.2, 2.1, 6.3], look: [1.2, 1.66, 0], push: 0.4 },
+};
 
 const tmpV = new THREE.Vector3();
 function pawPath(p, target, start) {
@@ -457,7 +465,9 @@ window.renderAt = function (t) {
   const beat = t / B;
   const sc = sceneAt(beat);
   const beatPhase = (beat % 1);
-  for (const k in SETS) SETS[k].visible = (k === sc);
+  for (const k in SETS) SETS[k].visible = false;
+  SETS[sc].visible = true;
+  const scI = sc === 'E' ? 'C' : sc;
 
   // ----- bear pose per scene -----
   bear.position.set(0, 0, 0); bear.rotation.set(0, 0, 0);
@@ -498,7 +508,7 @@ window.renderAt = function (t) {
   // ----- items -----
   let activeDrop = null, lastLand = -1e9, lastLandItem = null;
   for (const it of items) {
-    const inScene = it.set === 'ALL' || it.set === sc || (it.set === 'A' && sc === 'A');
+    const inScene = it.set === 'ALL' || it.set === scI;
     if (!inScene) { it.obj.visible = false; continue; }
     const t0 = it.beat * B, p = (t - t0) / (DROP * B);
     if (p < 0) { it.obj.visible = false; continue; }
@@ -553,8 +563,8 @@ window.renderAt = function (t) {
   } else pawRig.visible = false;
 
   // ----- camera -----
-  const c = CAMS[sc];
-  const range = sc === 'A' ? SCENE_A : sc === 'B' ? SCENE_B : SCENE_C;
+  const c = (LAYOUT === 'h' ? CAMS_H : CAMS)[sc];
+  const range = sc === 'A' ? SCENE_A : sc === 'B' ? SCENE_B : sc === 'C' ? SCENE_C : [40, 56];
   const u = (beat - range[0]) / (range[1] - range[0]);
   camera.position.set(c.pos[0] + 0.15 * Math.sin(t * 0.7), c.pos[1] + 0.05 * Math.sin(t * 0.9), c.pos[2] - c.push * u);
   camera.lookAt(...c.look);
@@ -567,6 +577,13 @@ function holdPoint(target, start) {
   return target.clone().add(dir.multiplyScalar(side ? 0.62 : 0.3)).add(new THREE.Vector3(0, side ? 0.04 : 0.38, 0));
 }
 function pawStart(it) {
+  if (LAYOUT === 'h') {
+    if (it.set === 'C') return new THREE.Vector3(-3.6, 1.6, 1.8);
+    // widescreen: the paw comes straight up from the bottom edge, like a thumb
+    const tw = it.parent.localToWorld(it.pos.clone());
+    const alt = Math.round(it.beat / 2) % 2 === 0 ? 0.7 : -0.7;
+    return new THREE.Vector3(tw.x + alt, -2.4, 3.8);
+  }
   if (it.set === 'C') return new THREE.Vector3(Math.round(it.beat / 2) % 2 === 0 ? 3.2 : -3.2, 1.6, 1.8);
   // alternate sides like a thumb flicking in from the bottom corners
   const right = Math.round(it.beat / 2) % 2 === 0;

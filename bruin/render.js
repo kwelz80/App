@@ -15,10 +15,11 @@ const server = http.createServer((req, res) => {
   const [outdir, fpsS, nS, ...times] = process.argv.slice(2);
   fs.mkdirSync(outdir, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+  const L = process.env.LAYOUT || 'v';
+  const page = await browser.newPage({ viewport: L === 'h' ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 } });
   page.on('console', m => console.log('page:', m.text()));
   page.on('pageerror', e => console.log('pageerror:', e.message));
-  await page.goto(`http://localhost:${port}/index.html`);
+  await page.goto(`http://localhost:${port}/index.html?layout=${L}`);
   await page.waitForFunction(() => window.sceneReady === true, null, { timeout: 60000 });
   const fps = +fpsS;
   const list = times.length ? times.map(Number) : [...Array(+nS).keys()].map(i => i / fps);

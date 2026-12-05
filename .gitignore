@@ -1,4 +1,6 @@
 __pycache__/
 bruin/node_modules/
 bruin/frames/
+bruin/frames_h/
 bruin/test/
+bruin/testh/
