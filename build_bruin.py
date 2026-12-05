@@ -34,7 +34,7 @@ SECTIONS = [
     # (kind, beats, bg_start, bg_speed, bg_zoom, caption)
     # caption list: (beat offset in section, text, font size); each pops in when its beat hits
     ("bruin", 16, 17.4, 0.5, (1.15, 0.5, 0.5), [(8, "STUDY", 130)]),
-    ("bruin", 12, 47.6, 0.45, (1.3, 1.0, 0.62), [(0, "LOOKING FOR A\nQUIET PLACE\nTO CHILL?", 104)]),
+    ("bruin", 12, 47.6, 0.45, (1.3, 1.0, 0.62), [(0, "CHILL", 150)]),
     ("bruin", 8, 51.3, 0.5, (1.15, 0.5, 0.5), [(0.8, "NEW BOOKS", 124), (2.8, "TRENDING", 136),
                                               (4.8, "GRAPHIC\nNOVELS", 124), (6.8, "MANGA", 156)]),
 ]
@@ -100,11 +100,11 @@ def main():
                     (int((W * s - W) / 2), int((H * s - H) / 2), int((W * s - W) / 2) + W, int((H * s - H) / 2) + H))
 
             if si == 0 and beat < 8:
-                paste(frame, lay("hook", lambda: text_layer("MOVE YOUR THUMB\nTO THE BEAT", 90, stroke=8)),
-                      W / 2, 230, back_out(gt / 0.35))
-                paste(frame, lay("hooksub", lambda: text_layer("BRUIN EDITION", 60, font=FONT_XB,
+                HL = lay("hook", lambda: text_layer("LOOKING FOR A\nQUIET PLACE\nTO CHILL?", 104, stroke=10))
+                paste(frame, HL, W / 2, 100 + HL.height / 2, back_out(gt / 0.35))
+                paste(frame, lay("hooksub", lambda: text_layer("MOVE YOUR THUMB TO THE BEAT", 50, font=FONT_XB,
                                                                fill="#FFD84D", stroke=6)),
-                      W / 2, 390, back_out((gt - 0.25) / 0.35))
+                      W / 2, 100 + HL.height + 20, back_out((gt - 0.3) / 0.35))
             else:
                 shown = [c for c in cap if beat >= beat0 + c[0]]
                 if shown:
