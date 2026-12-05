@@ -349,9 +349,9 @@ for (let i = 0; i < 4; i++) {
 // ---------- per-scene configuration ----------
 const SETS = { A: setA, B: setB, C: setC };
 const CAMS = {
-  A: { pos: [0, 2.6, 7.4], look: [0, 2.0, 0.5], push: 0.6 },
-  B: { pos: [0.35, 2.4, 7.6], look: [0, 1.9, 0], push: 0.6 },
-  C: { pos: [0, 2.35, 7.2], look: [0, 1.8, 0], push: 0.5 },
+  A: { pos: [0, 2.7, 10.8], look: [0, 2.05, 0.5], push: 0.8 },
+  B: { pos: [0.45, 2.6, 11.0], look: [0, 2.1, 0], push: 0.8 },
+  C: { pos: [0, 2.5, 10.4], look: [0, 1.8, 0], push: 0.7 },
 };
 const DROP = 2; // beats a paw drop lasts (in + out)
 

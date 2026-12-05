@@ -32,9 +32,11 @@ FRAMES = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "bruin", "fram
 # beats: A study table 0-16, B armchair 16-28, C stacks 28-36, rapid 36-40, end 40-56
 SECTIONS = [
     # (kind, beats, bg_start, bg_speed, bg_zoom, caption)
-    ("bruin", 16, 17.4, 0.5, (1.15, 0.5, 0.5), "STUDY"),
-    ("bruin", 12, 47.6, 0.45, (1.3, 1.0, 0.62), "CHILL"),
-    ("bruin", 8, 51.3, 0.5, (1.15, 0.5, 0.5), "BORROW\nBOOKS"),
+    # caption list: (beat offset in section, text, font size); each pops in when its beat hits
+    ("bruin", 16, 17.4, 0.5, (1.15, 0.5, 0.5), [(8, "STUDY", 130)]),
+    ("bruin", 12, 47.6, 0.45, (1.3, 1.0, 0.62), [(0, "LOOKING FOR A\nQUIET PLACE\nTO CHILL?", 104)]),
+    ("bruin", 8, 51.3, 0.5, (1.15, 0.5, 0.5), [(0.8, "NEW BOOKS", 124), (2.8, "TRENDING", 136),
+                                              (4.8, "GRAPHIC\nNOVELS", 124), (6.8, "MANGA", 156)]),
 ]
 RAPID = [(0.5, "LUNCH?"), (16.3, "LUNCH?"), (18.8, "LUNCH?"), (32.6, "LUNCH?"),
          (47.3, "STUDY HALL?"), (50.8, "STUDY HALL?"), (20.6, "STUDY HALL?"), (52.8, "STUDY HALL?")]
@@ -104,10 +106,12 @@ def main():
                                                                fill="#FFD84D", stroke=6)),
                       W / 2, 390, back_out((gt - 0.25) / 0.35))
             else:
-                start = beat0 + (8 if si == 0 else 0)
-                ct = (beat - start) * B
-                L = lay(("cap", cap), lambda: text_layer(cap, 130, stroke=11))
-                paste(frame, L, W / 2, 250 if "\n" not in cap else 290, back_out(ct / 0.25))
+                shown = [c for c in cap if beat >= beat0 + c[0]]
+                if shown:
+                    off, txt, size = shown[-1]
+                    ct = (beat - beat0 - off) * B
+                    L = lay(("cap", txt, size), lambda: text_layer(txt, size, stroke=11))
+                    paste(frame, L, W / 2, 110 + L.height / 2, back_out(ct / 0.25))
             emit(frame)
         beat0 += beats
         print(f"section {si} done", flush=True)
@@ -127,11 +131,12 @@ def main():
 
     # ---------------- end card ----------------
     end_items = [
-        (0.0, text_layer("NBHS\nMEDIA CENTER", 132, stroke=10), 430),
-        (B * 2, text_layer("OPEN PERIODS", 74, font=FONT_XB, fill="#FFD84D", stroke=7), 700),
-        (B * 3, text_layer("3–6  &  9–10", 150, stroke=11), 840),
-        (B * 5, text_layer("LUNCH  •  STUDY HALL", 70, font=FONT_XB, stroke=7), 1030),
-        (B * 6, text_layer("BOOKS  •  STUDY  •  CHILL", 58, font=FONT_XB, fill="#E9E9E9", stroke=6), 1125),
+        (0.0, text_layer("NBHS\nMEDIA CENTER", 132, stroke=10), 400),
+        (B * 2, text_layer("OPEN PERIODS", 74, font=FONT_XB, fill="#FFD84D", stroke=7), 645),
+        (B * 3, text_layer("3–6  &  9–10", 150, stroke=11), 780),
+        (B * 5, text_layer("LUNCH  •  STUDY HALL", 70, font=FONT_XB, stroke=7), 955),
+        (B * 6, text_layer("NEW & TRENDING BOOKS\nGRAPHIC NOVELS  •  MANGA", 68, font=FONT_XB,
+                           fill="#E9E9E9", stroke=7), 1120),
         (B * 8, text_layer("PULL UP.", 170, fill="#FFD84D", stroke=13), 1340),
         (B * 10, text_layer(IG_HANDLE, 88, font=FONT_XB, stroke=8), 1545),
     ]
