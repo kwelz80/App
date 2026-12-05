@@ -25,7 +25,7 @@ REFERENCE_VIDEO = "reference_beat.mp4"
 OUTPUT_VIDEO = "nbhs_media_center_reel.mp4"
 PREVIEW_GRID = "preview_grid.png"
 
-IG_HANDLE = "@nbhsmediacenter"  # <-- Replace with your actual IG handle (or "" to hide)
+IG_HANDLE = "@nbhs_bruins"
 
 WIDTH = 1080
 HEIGHT = 1920

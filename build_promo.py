@@ -31,7 +31,7 @@ MEDIA_VIDEO = "media_center.mov"
 STAB_VIDEO = "media_center_stab.mp4"
 MUSIC = "promo_beat.wav"
 OUTPUT = "nbhs_media_center_promo.mp4"
-IG_HANDLE = "@nbhsbruins"
+IG_HANDLE = "@nbhs_bruins"
 
 W, H, FPS = 1080, 1920, 30
 BPM = 128
