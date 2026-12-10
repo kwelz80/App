@@ -15,7 +15,7 @@ def line_mask(txt,size,track):
 def build():
     import os, json as _j
     spec=_j.loads(os.environ.get('LINES','[["CHICKEN PATTY",66,2],["SANDWICH",84,3]]'))
-    gap=int(os.environ.get('GAP','16')); top=384; maxw=560
+    gap=int(os.environ.get('GAP','16')); top=int(os.environ.get('TOP','384')); maxw=560
     ls=[]
     for t_,sz,tk in spec:
         l=line_mask(t_,sz,tk); sc=min(1,maxw/l.width)
