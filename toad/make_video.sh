@@ -1,17 +1,20 @@
 #!/bin/bash
 # Usage: IMG=food.png LINES='[["LINE ONE",72,2],["LINE TWO",72,2]]' [GAP WSCALE EX DROP EUP ROT SCENE] toad/make_video.sh out.mp4 [preview]
-# SCENE=winter (snowy forest, bowler hat, until 2027-01-01 by default) or SCENE=classic (jungle, original).
+# SCENE=field (green field, fez toad; the default) or SCENE=winter (snowy forest, bowler hat) or SCENE=classic (jungle, original).
 # preview mode writes preview.png (4 frames) into the work dir instead of rendering.
 set -e
 T="$(cd "$(dirname "$0")" && pwd)"
 W="${TOAD_WORK:-/tmp/toad_work}"
-if [ -z "$SCENE" ]; then
-  if [[ "$(TZ=America/New_York date +%F)" < "2027-01-01" ]]; then SCENE=winter; else SCENE=classic; fi
-fi
+: "${SCENE:=field}"
 mkdir -p "$W"
-cp "$T/comp.py" "$T/wcomp.py" "$T/wprep.py" "$T/text.py" "$T/track.json" "$T/whtrack.json" "$T/wshift.json" "$W/"
+cp "$T/comp.py" "$T/wcomp.py" "$T/wprep.py" "$T/fcomp.py" "$T/fprep.py" "$T/text.py" "$T/track.json" "$T/whtrack.json" "$T/wshift.json" "$W/"
 cd "$W"
-if [ "$SCENE" = winter ]; then
+if [ "$SCENE" = field ]; then
+  SRC="$T/field.mp4"; COMP=fcomp.py; PF="40 120 220 320"; CROP="60,150,660,850"
+  : "${GAP:=12}" "${WSCALE:=2.3}" "${EX:=0.72}" "${DROP:=0.3}" "${EUP:=0.45}" "${ROT:=0}"
+  mkdir -p ffull; [ "$(ls ffull | wc -l)" -ge 362 ] || ffmpeg -v error -y -i "$SRC" -vf scale=720:1280:flags=lanczos ffull/%03d.png
+  [ -f fshift.json ] && [ -f ffez.json ] && [ -f fmos.png ] && [ -f fsky.png ] || python3 fprep.py
+elif [ "$SCENE" = winter ]; then
   SRC="$T/winter.mp4"; COMP=wcomp.py; PF="70 150 250 400"; CROP="60,250,660,950"
   : "${GAP:=12}" "${WSCALE:=1.1}" "${EX:=0.56}" "${DROP:=0.13}" "${EUP:=0.5}" "${ROT:=0}"
   mkdir -p wfull; [ "$(ls wfull | wc -l)" -ge 462 ] || ffmpeg -v error -y -i "$SRC" -vf scale=720:1280:flags=lanczos wfull/%03d.png
